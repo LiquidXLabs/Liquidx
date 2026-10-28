@@ -1,0 +1,15 @@
+{
+  "solana": {
+    "cluster": "devnet",
+    "rpcUrl": "https://api.devnet.solana.com",
+    "programId": "JAjkNqPZL7zdgYAz4yejiopPXZuuxehn9nEhbzHg4ai5",
+    "usdcMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+    "admin": "5hykQ1BYby47kWAKPfPvkkUGwV437UD1z3hMfyCU9XPu",
+    "operator": "w2au9MypFjVeCeRthKNGCBhjtacBquBJ9Z58bY2yZow",
+    "operatorKeypairPath": "/Users/vandt/.config/liquidx/solana-operator.json",
+    "vaultAuthority": "7ppv5HuHeTtA2vTksdCs3hQ1MyT1Yq2VZhizZ7XizUDY",
+    "inventory": "2ytGDMEGjvs85ppQVsb6to47KmDZjXbHV84mKTNifTvh",
+    "expiryMargin": 60,
+    "providerWallet": "HaPV7o9J6hnLe3AFARMZC9rQqo21S2grD1CbzWVr982S"
+  }
+}
