@@ -1,0 +1,10 @@
+{
+  "name": "liquidx",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "test:vault": "cd contracts/vault && cargo test",
+    "test:allocation": "cd programs/allocation && anchor build && cargo test"
+  }
+}

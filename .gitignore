@@ -1,0 +1,27 @@
+# working notes (kept local only)
+CLAUDE.md
+*.vi.md
+docs/vi/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Rust / Soroban / Anchor
+target/
+test_snapshots/
+.anchor/
+.stellar/
+**/*.rs.bk
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+keys/
+
+# OS / editor
+.DS_Store
+.idea/
