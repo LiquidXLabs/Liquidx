@@ -6,5 +6,9 @@
     "test": "pnpm -r test",
     "test:vault": "cd contracts/vault && cargo test",
     "test:allocation": "cd programs/allocation && anchor build && cargo test"
+  },
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22"
   }
 }

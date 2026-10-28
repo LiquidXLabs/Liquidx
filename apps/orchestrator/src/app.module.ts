@@ -2,6 +2,7 @@ import { Inject, Module, OnApplicationShutdown } from '@nestjs/common';
 import { VaultClient } from '@liquidx/sdk';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { Pool } from 'pg';
 
 import { ALLOCATION_CHAIN, VAULT_CHAIN, type AllocationChain } from './chains';
@@ -61,7 +62,7 @@ const RETRY_DELAY_SEC = 5;
           programId: new PublicKey(config.allocationProgramId),
           mint: new PublicKey(config.solanaUsdcMint),
           operator: Keypair.fromSecretKey(
-            Uint8Array.from(JSON.parse(readFileSync(config.solanaOperatorKeypair, 'utf8')) as number[]),
+            Uint8Array.from(JSON.parse(readFileSync(config.solanaOperatorKeypair.replace(/^~(?=\/)/, homedir()), 'utf8')) as number[]),
           ),
           noncePoolSize: config.solanaNoncePoolSize,
           expectedExpiryMarginSec: config.expiryMarginSec,

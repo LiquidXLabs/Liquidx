@@ -8,6 +8,8 @@ import { buildInitializeInstruction, configPda, decodeConfig, vaultAuthorityPda 
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { Connection, Keypair, PublicKey, sendAndConfirmTransaction, Transaction } from '@solana/web3.js';
 
+import { homedir } from 'node:os';
+
 import { arg, loadSolanaKeypair, writeDeployment } from './lib/env';
 
 async function main() {
@@ -48,7 +50,7 @@ async function main() {
     usdcMint: mint.toBase58(),
     admin: admin.publicKey.toBase58(),
     operator: operator.publicKey.toBase58(),
-    operatorKeypairPath: operatorPath,
+    operatorKeypairPath: operatorPath.replace(homedir(), '~'),
     vaultAuthority: authority.toBase58(),
     inventory: inventory.toBase58(),
     expiryMargin: Number(expiryMargin),
