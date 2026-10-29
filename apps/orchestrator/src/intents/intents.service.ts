@@ -94,6 +94,10 @@ export class IntentsService {
     });
   }
 
+  list(limit: number): Promise<IntentRow[]> {
+    return this.repo.listRecent(Math.min(Math.max(limit, 1), 100));
+  }
+
   get(intentHashHex: string): Promise<IntentRow | undefined> {
     return this.repo.get(intentHashHex.toLowerCase());
   }

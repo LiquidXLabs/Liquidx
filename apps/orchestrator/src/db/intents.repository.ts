@@ -116,6 +116,14 @@ export class IntentsRepository {
     return rows;
   }
 
+  async listRecent(limit: number): Promise<IntentRow[]> {
+    const { rows } = await this.pool.query<IntentRow>(
+      'SELECT * FROM intents ORDER BY created_at DESC LIMIT $1',
+      [limit],
+    );
+    return rows;
+  }
+
   async countInFlight(): Promise<number> {
     const { rows } = await this.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM intents WHERE status NOT IN ('SETTLED','RELEASED','FAILED')`,

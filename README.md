@@ -14,6 +14,7 @@ This repository is **SOW 1** (Stellar Instaward): Stellar Testnet → Solana Dev
 | `contracts/vault` | `LiquidityVault` Soroban contract |
 | `programs/allocation` | Anchor allocation program + LiteSVM tests |
 | `apps/orchestrator` | NestJS + Postgres orchestrator |
+| `apps/web` | React demo console (balances, deposit, send intent, live timeline) |
 | `packages/sdk` | Intent hashing/signing, decimals, chain clients |
 | `scripts` | Deploy scripts, `sign-intent.ts`, `demo.sh` |
 
@@ -121,6 +122,18 @@ At boot the orchestrator checks that its keys are the on-chain operators, and th
 The demo prints a numbered step with explorer links for every transaction. It saves the hashes to
 `deployments/testnet.json` and regenerates `deployments.md`.
 
+### Or use the web console
+
+```bash
+./scripts/start-orchestrator.sh          # terminal 1 (reads deployments/*.json + Stellar CLI keys)
+pnpm --filter @liquidx/web dev           # terminal 2, then open http://localhost:5173
+```
+
+The console shows live balances on both chains (client wallet, vault available/reserved, treasury,
+Solana inventory, provider wallet). It can deposit, and it signs intents in the browser. Each intent's
+timeline (reserve → allocate → settle) appears with explorer links. In dev mode it can load the
+`liquidx-client` testnet key from the local Stellar CLI.
+
 ### Sign an intent by hand
 
 ```bash
@@ -137,6 +150,7 @@ curl -s localhost:3000/intents/$(jq -r .intent_hash /tmp/intent.json)
 | Method | Path | Result |
 | --- | --- | --- |
 | `POST` | `/intents` | Body `{ intent, signature }`. Returns `202` with `intent_hash` and `status`. Returns `400` on validation failure and `409` if the client already has an intent in flight (or the intent was already submitted). |
+| `GET` | `/intents?limit=20` | Most recent intents. |
 | `GET` | `/intents/:hash` | Status and every transaction hash: `reserve_tx`, `solana_sig`, `settle_tx`, `release_tx`. |
 
 Validation runs before the insert. It recomputes the hash, verifies the signature against the

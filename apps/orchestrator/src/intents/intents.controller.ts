@@ -9,6 +9,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 
 import { ClientBusyError, DuplicateIntentError, type IntentRow } from '../db/intents.repository';
@@ -30,6 +31,11 @@ export class IntentsController {
       }
       throw e;
     }
+  }
+
+  @Get()
+  async list(@Query('limit') limit?: string) {
+    return (await this.intents.list(Number(limit ?? 20) || 20)).map(present);
   }
 
   @Get(':hash')
