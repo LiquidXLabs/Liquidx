@@ -70,6 +70,10 @@ redeploy `orchestrator` if the web domain changes.
   default builder. Set **Config file path** (steps 2 and 3), and keep `RAILWAY_DOCKERFILE_PATH` from the variable
   files. The Dockerfile build log runs in `/repo`. Also clear any custom **Build Command** or **Start Command** in
   Settings, since the Dockerfile defines both.
+- **Web deploy log shows `$ vite` and the domain says "Application failed to respond".** The same cause: the Vite
+  dev server is running, bound to localhost. Services auto-created from the monorepo (named like `@liquidx/web`)
+  come with a **Root Directory** and custom commands. Clear the root directory and both commands, set the config
+  file path, and redeploy. The deploy log should show Caddy starting. Then point the public domain at port `8080`.
 
 ## Notes
 
