@@ -3,9 +3,15 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "apps/web/Dockerfile",
-    "watchPatterns": ["apps/web/**", "packages/sdk/**", "deployments/**", "pnpm-lock.yaml"]
+    "watchPatterns": [
+      "apps/web/**",
+      "packages/sdk/**",
+      "deployments/**",
+      "pnpm-lock.yaml"
+    ]
   },
   "deploy": {
+    "startCommand": "caddy run --config /etc/caddy/Caddyfile --adapter caddyfile",
     "healthcheckPath": "/",
     "restartPolicyType": "ON_FAILURE"
   }

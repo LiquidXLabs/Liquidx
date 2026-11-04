@@ -3,9 +3,14 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "apps/orchestrator/Dockerfile",
-    "watchPatterns": ["apps/orchestrator/**", "packages/sdk/**", "pnpm-lock.yaml"]
+    "watchPatterns": [
+      "apps/orchestrator/**",
+      "packages/sdk/**",
+      "pnpm-lock.yaml"
+    ]
   },
   "deploy": {
+    "startCommand": "node /repo/apps/orchestrator/dist/main.js",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",

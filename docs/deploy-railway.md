@@ -74,6 +74,9 @@ redeploy `orchestrator` if the web domain changes.
   dev server is running, bound to localhost. Services auto-created from the monorepo (named like `@liquidx/web`)
   come with a **Root Directory** and custom commands. Clear the root directory and both commands, set the config
   file path, and redeploy. The deploy log should show Caddy starting. Then point the public domain at port `8080`.
+- **`The executable pnpm could not be found` at container start.** A leftover custom Start Command such as `pnpm start`
+  runs inside the Caddy image. Both `railway.json` files set `startCommand`, which overrides the dashboard, so make
+  sure the config file path is set. Clearing the Start Command in Settings also works.
 
 ## Notes
 
