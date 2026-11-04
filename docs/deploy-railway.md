@@ -17,6 +17,10 @@ Contracts are already deployed (see `deployments.md`), so nothing on-chain is cr
 **Keep the service names exactly** `Postgres`, `orchestrator` and `web`. The variable files use Railway reference
 variables such as `${{Postgres.DATABASE_URL}}` and `${{web.RAILWAY_PUBLIC_DOMAIN}}`, which resolve by service name.
 
+**Settings live in the dashboard.** Railway deprecated Config as Code, and services created after 2026-08-28
+cannot opt in, so `apps/*/railway.json` is not applied to new services. The steps below set the same values
+in the dashboard. The `railway.json` files remain as a reference for services that still use them.
+
 ## 1. Create the project
 
 1. Push the repo to GitHub. If the repo is private, give Railway access to the `LiquidXLabs` organization.
@@ -29,8 +33,9 @@ variables such as `${{Postgres.DATABASE_URL}}` and `${{web.RAILWAY_PUBLIC_DOMAIN
 
 1. Under **Settings**:
    - **Root directory**: leave empty (repo root).
-   - **Config file path**: `apps/orchestrator/railway.json`. This sets the Dockerfile, the `/health`
-     healthcheck, one replica and restart on failure.
+   - **Custom Build Command**: empty. The Dockerfile is selected by `RAILWAY_DOCKERFILE_PATH` (step 2).
+   - **Custom Start Command**: `node /repo/apps/orchestrator/dist/main.js`
+   - **Healthcheck Path**: `/health`, timeout `120`. **Replicas**: `1`. **Restart policy**: on failure.
 2. Under **Variables > Raw Editor**, paste [`apps/orchestrator/railway.env.example`](../apps/orchestrator/railway.env.example).
    Then fill in the two secrets from your machine:
 
@@ -48,10 +53,15 @@ matches the program. A wrong key fails the deploy instead of failing intents lat
 
 ## 3. Web service
 
-1. Under **Settings**, leave the root directory empty and set **Config file path** to `apps/web/railway.json`.
+1. Under **Settings**:
+   - **Root directory** and **Custom Build Command**: empty.
+   - **Custom Start Command**: `caddy run --config /etc/caddy/Caddyfile --adapter caddyfile`. The runtime image is
+     Caddy and has no `pnpm`, so the start command Railpack detects fails there.
+   - **Healthcheck Path**: `/`.
 2. Under **Variables > Raw Editor**, paste [`apps/web/railway.env.example`](../apps/web/railway.env.example).
-   It sets `VITE_ORCHESTRATOR_URL` to the orchestrator's public URL.
-3. Deploy.
+   It selects the Dockerfile, sets `PORT=8080` and points `VITE_ORCHESTRATOR_URL` at the orchestrator.
+3. Under **Networking**, point the public domain at port `8080`.
+4. Deploy. The deploy log shows Caddy's `serving initial configuration`.
 
 `VITE_ORCHESTRATOR_URL` is passed to the Dockerfile as a build argument and baked into the bundle. Redeploy `web`
 whenever the orchestrator domain changes. Likewise, `CORS_ORIGINS` on the orchestrator follows the web domain, so
@@ -67,16 +77,14 @@ redeploy `orchestrator` if the web domain changes.
 ## Troubleshooting
 
 - **Build log shows `/app/...` and `Cannot find module '@liquidx/sdk'`.** Railway ignored the Dockerfile and used its
-  default builder. Set **Config file path** (steps 2 and 3), and keep `RAILWAY_DOCKERFILE_PATH` from the variable
-  files. The Dockerfile build log runs in `/repo`. Also clear any custom **Build Command** or **Start Command** in
-  Settings, since the Dockerfile defines both.
+  default builder. Set `RAILWAY_DOCKERFILE_PATH` from the variable files and clear any **Custom Build Command**.
+  The Dockerfile build log runs in `/repo`.
 - **Web deploy log shows `$ vite` and the domain says "Application failed to respond".** The same cause: the Vite
   dev server is running, bound to localhost. Services auto-created from the monorepo (named like `@liquidx/web`)
-  come with a **Root Directory** and custom commands. Clear the root directory and both commands, set the config
-  file path, and redeploy. The deploy log should show Caddy starting. Then point the public domain at port `8080`.
-- **`The executable pnpm could not be found` at container start.** A leftover custom Start Command such as `pnpm start`
-  runs inside the Caddy image. Both `railway.json` files set `startCommand`, which overrides the dashboard, so make
-  sure the config file path is set. Clearing the Start Command in Settings also works.
+  come with a **Root Directory** and custom commands. Clear the root directory and the build command, set the start
+  command from step 3, and redeploy. Then point the public domain at port `8080`.
+- **`The executable pnpm could not be found` at container start.** The build used the Dockerfile, but the start
+  command is still a `pnpm` command, which the Caddy image cannot run. Set the **Custom Start Command** from step 3.
 
 ## Notes
 
