@@ -2,46 +2,45 @@
 
 The hosted demo runs as three Railway services in one project:
 
-| Service | Source | Notes |
+| Service | Source | Variables |
 | --- | --- | --- |
-| `Postgres` | Railway PostgreSQL template | Holds the `intents` table. Migrations run when the orchestrator boots. |
-| `orchestrator` | This repo, `apps/orchestrator/Dockerfile` | NestJS API plus executor and sweeper. **Run exactly one replica.** |
-| `web` | This repo, `apps/web/Dockerfile` | Static build served by Caddy. Serves `/app` (client dashboard) and `/` (under the hood). |
+| `Postgres` | Railway PostgreSQL template | None. Railway creates `DATABASE_URL`. Migrations run when the orchestrator boots. |
+| `orchestrator` | This repo, `apps/orchestrator/Dockerfile` | [`apps/orchestrator/railway.env.example`](../apps/orchestrator/railway.env.example) |
+| `web` | This repo, `apps/web/Dockerfile` | [`apps/web/railway.env.example`](../apps/web/railway.env.example) |
 
-Both app services build from the **repo root**: the Dockerfiles need the pnpm workspace and the SDK.
+The orchestrator is the NestJS API plus the executor and sweeper. **Run exactly one replica.** The web service is a
+static build served by Caddy. It serves `/app` (client dashboard) and `/` (under the hood).
+
+Both app services build from the **repo root**, because the Dockerfiles need the pnpm workspace and the SDK.
 Contracts are already deployed (see `deployments.md`), so nothing on-chain is created here.
+
+**Keep the service names exactly** `Postgres`, `orchestrator` and `web`. The variable files use Railway reference
+variables such as `${{Postgres.DATABASE_URL}}` and `${{web.RAILWAY_PUBLIC_DOMAIN}}`, which resolve by service name.
 
 ## 1. Create the project
 
-1. Push the repo to GitHub.
-2. In Railway, create a new project and add **PostgreSQL**.
+1. Push the repo to GitHub. If the repo is private, give Railway access to the `LiquidXLabs` organization.
+2. In Railway, create a new project and add **PostgreSQL**. Keep the name `Postgres`.
+3. Add two services from the GitHub repo, named `orchestrator` and `web`.
+4. For **both** services, open **Settings > Networking** and generate a public domain **before** the first deploy.
+   Until a service has a domain, `RAILWAY_PUBLIC_DOMAIN` resolves to an empty string.
 
 ## 2. Orchestrator service
 
-1. Add a service from the GitHub repo and name it `orchestrator`.
-2. Under **Settings**:
+1. Under **Settings**:
    - **Root directory**: leave empty (repo root).
    - **Config file path**: `apps/orchestrator/railway.json`. This sets the Dockerfile, the `/health`
      healthcheck, one replica and restart on failure.
-3. Under **Variables**:
+2. Under **Variables > Raw Editor**, paste [`apps/orchestrator/railway.env.example`](../apps/orchestrator/railway.env.example).
+   Then fill in the two secrets from your machine:
 
-   | Variable | Value |
+   | Variable | How to get it |
    | --- | --- |
-   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
-   | `STELLAR_RPC_URL` | `https://soroban-testnet.stellar.org` |
-   | `STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-   | `VAULT_CONTRACT_ID` | `CCUV52TPD2EM4X5ELA3LDFD5S22H7EXAY3Q2G3SHJXX3PVHIGRBUO6RK` |
-   | `OPERATOR_SECRET` | Output of `stellar keys secret liquidx-operator` |
-   | `SOLANA_RPC_URL` | `https://api.devnet.solana.com`, or a dedicated devnet RPC |
-   | `ALLOCATION_PROGRAM_ID` | `JAjkNqPZL7zdgYAz4yejiopPXZuuxehn9nEhbzHg4ai5` |
-   | `SOLANA_OPERATOR_KEYPAIR` | Contents of the operator keypair file: the whole `[12,34,...]` array |
-   | `SOLANA_USDC_MINT` | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
-   | `EXPIRY_MARGIN_SEC` | `60` |
-   | `CORS_ORIGINS` | The web service URL, set in step 3 |
+   | `OPERATOR_SECRET` | `stellar keys secret liquidx-operator` |
+   | `SOLANA_OPERATOR_KEYPAIR` | `tr -d ' \n' < ~/.config/liquidx/solana-operator.json \| pbcopy` copies the keypair as one line (`[12,34,...]`) without printing it |
 
-   `PORT` is injected by Railway. All other settings have defaults (see `apps/orchestrator/.env.example`).
-4. Under **Networking**, generate a public domain.
-5. Deploy. The log should end with `orchestrator listening on :<port>`, and `https://<orchestrator-domain>/health`
+   `PORT` is injected by Railway. The optional settings at the end of the file have defaults.
+3. Deploy. The log should end with `orchestrator listening on :<port>`, and `https://<orchestrator-domain>/health`
    should return `{"ok":true}`.
 
 At boot the orchestrator checks that `OPERATOR_SECRET` is the vault's operator and that `EXPIRY_MARGIN_SEC`
@@ -49,17 +48,20 @@ matches the program. A wrong key fails the deploy instead of failing intents lat
 
 ## 3. Web service
 
-1. Add a second service from the same repo and name it `web`.
-2. Under **Settings**, leave the root directory empty and set **Config file path** to `apps/web/railway.json`.
-3. Under **Variables**, set `VITE_ORCHESTRATOR_URL=https://<orchestrator-domain>` with no trailing slash.
-   Railway passes it to the Dockerfile as a build argument. It is baked into the bundle, so redeploy
-   `web` whenever it changes.
-4. Generate a public domain and deploy.
-5. Go back to `orchestrator`, set `CORS_ORIGINS=https://<web-domain>`, and redeploy it.
+1. Under **Settings**, leave the root directory empty and set **Config file path** to `apps/web/railway.json`.
+2. Under **Variables > Raw Editor**, paste [`apps/web/railway.env.example`](../apps/web/railway.env.example).
+   It sets `VITE_ORCHESTRATOR_URL` to the orchestrator's public URL.
+3. Deploy.
+
+`VITE_ORCHESTRATOR_URL` is passed to the Dockerfile as a build argument and baked into the bundle. Redeploy `web`
+whenever the orchestrator domain changes. Likewise, `CORS_ORIGINS` on the orchestrator follows the web domain, so
+redeploy `orchestrator` if the web domain changes.
 
 ## 4. Check
 
+- `https://<orchestrator-domain>/health` returns `{"ok":true}`.
 - `https://<web-domain>/app` shows the client dashboard, with the network badge showing "Testnet" and not "Service offline".
+  "Service offline" usually means a CORS mismatch or a wrong `VITE_ORCHESTRATOR_URL`.
 - Connect Freighter on Testnet and top up a partner. The three explorer links appear.
 
 ## Notes
@@ -72,5 +74,6 @@ matches the program. A wrong key fails the deploy instead of failing intents lat
   and spend the operator's SOL for fees. Keep both funded.
 - **Developer shortcuts** (`?demo`, "Use demo client") exist only on the local Vite dev server. The hosted
   app uses Freighter.
-- **Local runs** still use `./scripts/start-orchestrator.sh`. It only builds the same environment from
-  `deployments/*.json` and the Stellar CLI, then starts the same NestJS server (`node dist/main.js`).
+- **Local runs** use `apps/orchestrator/.env.example` and `apps/web/.env.example`, or
+  `./scripts/start-orchestrator.sh`. The script only builds the same environment from `deployments/*.json` and the
+  Stellar CLI, then starts the same NestJS server (`node dist/main.js`).
