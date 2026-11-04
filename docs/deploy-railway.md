@@ -64,6 +64,13 @@ redeploy `orchestrator` if the web domain changes.
   "Service offline" usually means a CORS mismatch or a wrong `VITE_ORCHESTRATOR_URL`.
 - Connect Freighter on Testnet and top up a partner. The three explorer links appear.
 
+## Troubleshooting
+
+- **Build log shows `/app/...` and `Cannot find module '@liquidx/sdk'`.** Railway ignored the Dockerfile and used its
+  default builder. Set **Config file path** (steps 2 and 3), and keep `RAILWAY_DOCKERFILE_PATH` from the variable
+  files. The Dockerfile build log runs in `/repo`. Also clear any custom **Build Command** or **Start Command** in
+  Settings, since the Dockerfile defines both.
+
 ## Notes
 
 - **One orchestrator replica.** Intent processing is safe under concurrency (`FOR UPDATE SKIP LOCKED`, on-chain

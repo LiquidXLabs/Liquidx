@@ -14,7 +14,7 @@ RUN pnpm install --frozen-lockfile --filter "@liquidx/orchestrator..."
 COPY tsconfig.base.json ./
 COPY packages/sdk packages/sdk
 COPY apps/orchestrator apps/orchestrator
-RUN pnpm --filter @liquidx/sdk build && pnpm --filter @liquidx/orchestrator build
+RUN pnpm --filter @liquidx/orchestrator build
 
 ENV NODE_ENV=production
 WORKDIR /repo/apps/orchestrator
