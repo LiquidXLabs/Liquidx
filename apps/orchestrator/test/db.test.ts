@@ -50,6 +50,16 @@ describe('intents table', () => {
     await repo.insert(newIntent(Keypair.random(), 1n));
   });
 
+  it('lists recent intents, optionally for one client', async () => {
+    const a = Keypair.random();
+    const b = Keypair.random();
+    await repo.insert(newIntent(a, 1n));
+    await repo.insert(newIntent(b, 1n));
+    expect(await repo.listRecent(10)).toHaveLength(2);
+    const onlyA = await repo.listRecent(10, a.publicKey());
+    expect(onlyA.map((r) => r.client)).toEqual([a.publicKey()]);
+  });
+
   it('frees the slot once the intent is terminal', async () => {
     const client = Keypair.random();
     const first = await repo.insert(newIntent(client, 1n));

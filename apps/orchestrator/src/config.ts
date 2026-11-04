@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+
+import { Keypair } from '@solana/web3.js';
+
 export interface AppConfig {
   port: number;
   databaseUrl: string;
@@ -9,6 +14,7 @@ export interface AppConfig {
 
   solanaRpcUrl: string;
   allocationProgramId: string;
+  /** Path to a keypair JSON file, or the JSON byte array itself (for hosts without files). */
   solanaOperatorKeypair: string;
   solanaUsdcMint: string;
   solanaNoncePoolSize: number;
@@ -22,6 +28,9 @@ export interface AppConfig {
 
   executorIntervalMs: number;
   sweeperIntervalMs: number;
+
+  /** Browser origins allowed to call the API (e.g. the hosted web app). Empty disables CORS. */
+  corsOrigins: string[];
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -57,7 +66,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     minIntentLeadSec: int(env, 'MIN_INTENT_LEAD_SEC', expiryMarginSec + 60),
     executorIntervalMs: int(env, 'EXECUTOR_INTERVAL_MS', 1000),
     sweeperIntervalMs: int(env, 'SWEEPER_INTERVAL_MS', 10_000),
+    corsOrigins: (env.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
   };
+}
+
+/** Reads `SOLANA_OPERATOR_KEYPAIR`: an inline JSON byte array, or a path to a file holding one. */
+export function loadSolanaKeypair(value: string): Keypair {
+  const json = value.trim().startsWith('[') ? value : readFileSync(value.replace(/^~(?=\/)/, homedir()), 'utf8');
+  return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(json) as number[]));
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');

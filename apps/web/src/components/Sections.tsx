@@ -6,7 +6,7 @@ import { solana, stellar } from '../config';
 import { short } from '../format';
 import { StatusPill } from './Panels';
 
-export function Nav({ online }: { online?: boolean }) {
+export function Nav({ online, wallet }: { online?: boolean; wallet?: React.ReactNode }) {
   return (
     <nav className="nav">
       <a className="brand" href="#top">
@@ -14,7 +14,7 @@ export function Nav({ online }: { online?: boolean }) {
         Liquidx
       </a>
       <div className="nav-links">
-        <a href="#demo">Live demo</a>
+        <a href="#app">App</a>
         <a href="#how">How it’s safe</a>
         <a href="#activity">Activity</a>
       </div>
@@ -22,6 +22,7 @@ export function Nav({ online }: { online?: boolean }) {
         <span className="pulse" />
         {online === undefined ? 'connecting' : online ? 'orchestrator online' : 'orchestrator offline'}
       </div>
+      {wallet}
     </nav>
   );
 }
@@ -57,8 +58,8 @@ export function Hero() {
         critical path.
       </p>
       <div className="hero-cta">
-        <a className="btn primary" href="#demo">
-          Try the live demo
+        <a className="btn primary" href="#app">
+          Launch app
         </a>
         <a className="btn ghost" href="#how">
           How it stays safe
@@ -127,16 +128,39 @@ export function Guarantees() {
   );
 }
 
-export function Activity({ items, onSelect }: { items: IntentView[]; onSelect: (i: IntentView) => void }) {
+export function Activity(props: {
+  items: IntentView[];
+  mineOnly: boolean;
+  canFilter: boolean;
+  onMineOnly: (v: boolean) => void;
+  onSelect: (i: IntentView) => void;
+}) {
+  const { items, onSelect } = props;
+  const mine = props.canFilter && props.mineOnly;
   return (
     <section className="section" id="activity">
-      <div className="section-head">
-        <h2>Recent intents</h2>
-        <p>Every intent the orchestrator has seen. Select one to follow it in the flow map.</p>
+      <div className="section-head row-head">
+        <div>
+          <h2>{mine ? 'Your payouts' : 'Recent intents'}</h2>
+          <p>
+            {mine ? 'Intents signed by the connected account.' : 'Every intent the orchestrator has seen.'} Select one
+            to follow it in the flow map.
+          </p>
+        </div>
+        {props.canFilter && (
+          <div className="seg">
+            <button className={mine ? 'on' : ''} onClick={() => props.onMineOnly(true)}>
+              Mine
+            </button>
+            <button className={!mine ? 'on' : ''} onClick={() => props.onMineOnly(false)}>
+              All
+            </button>
+          </div>
+        )}
       </div>
       <div className="panel flush">
         {items.length === 0 ? (
-          <p className="hint pad">No intents yet.</p>
+          <p className="hint pad">{mine ? 'No payouts from this account yet.' : 'No intents yet.'}</p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -144,7 +168,7 @@ export function Activity({ items, onSelect }: { items: IntentView[]; onSelect: (
                 <tr>
                   <th>Intent</th>
                   <th>Amount</th>
-                  <th>Provider</th>
+                  <th>Recipient</th>
                   <th>Status</th>
                   <th>Created</th>
                 </tr>

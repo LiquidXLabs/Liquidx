@@ -1,16 +1,15 @@
-import { Inject, Module, OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
 import { VaultClient } from '@liquidx/sdk';
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { Connection, PublicKey } from '@solana/web3.js';
 import { Pool } from 'pg';
 
 import { ALLOCATION_CHAIN, VAULT_CHAIN, type AllocationChain } from './chains';
-import { APP_CONFIG, loadConfig, type AppConfig } from './config';
+import { APP_CONFIG, loadConfig, loadSolanaKeypair, type AppConfig } from './config';
 import { migrate, PG_POOL } from './db/db';
 import { IntentsRepository } from './db/intents.repository';
 import { ExecutorService } from './executor/executor.service';
 import { IntentProcessor } from './executor/processor';
+import { HealthController } from './health.controller';
 import { IntentsController } from './intents/intents.controller';
 import { IntentsService } from './intents/intents.service';
 import { SolanaAllocClient } from './solana/solana-alloc.client';
@@ -20,8 +19,22 @@ import { SweeperService } from './sweeper/sweeper.service';
 const ALLOCATE_SAFETY_SEC = 10;
 const RETRY_DELAY_SEC = 5;
 
+/** Hosted databases may come up after the app; retry for about a minute before giving up. */
+async function waitForDatabase(pool: Pool, attempts = 30, delayMs = 2000): Promise<void> {
+  for (let i = 1; ; i++) {
+    try {
+      await pool.query('SELECT 1');
+      return;
+    } catch (e) {
+      if (i >= attempts) throw e;
+      Logger.warn(`database not reachable yet (attempt ${i}/${attempts})`, 'Database');
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}
+
 @Module({
-  controllers: [IntentsController],
+  controllers: [IntentsController, HealthController],
   providers: [
     { provide: APP_CONFIG, useFactory: () => loadConfig() },
     {
@@ -29,6 +42,7 @@ const RETRY_DELAY_SEC = 5;
       inject: [APP_CONFIG],
       useFactory: async (config: AppConfig) => {
         const pool = new Pool({ connectionString: config.databaseUrl });
+        await waitForDatabase(pool);
         await migrate(pool);
         return pool;
       },
@@ -61,9 +75,7 @@ const RETRY_DELAY_SEC = 5;
           connection: new Connection(config.solanaRpcUrl, 'confirmed'),
           programId: new PublicKey(config.allocationProgramId),
           mint: new PublicKey(config.solanaUsdcMint),
-          operator: Keypair.fromSecretKey(
-            Uint8Array.from(JSON.parse(readFileSync(config.solanaOperatorKeypair.replace(/^~(?=\/)/, homedir()), 'utf8')) as number[]),
-          ),
+          operator: loadSolanaKeypair(config.solanaOperatorKeypair),
           noncePoolSize: config.solanaNoncePoolSize,
           expectedExpiryMarginSec: config.expiryMarginSec,
         }),

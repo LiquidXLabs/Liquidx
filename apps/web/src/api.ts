@@ -46,8 +46,10 @@ export async function getIntent(hash: string): Promise<IntentView> {
   return json(await fetch(`${ORCHESTRATOR_API}/intents/${hash}`));
 }
 
-export async function listIntents(limit = 20): Promise<IntentView[]> {
-  return json(await fetch(`${ORCHESTRATOR_API}/intents?limit=${limit}`));
+export async function listIntents(limit = 20, client?: string): Promise<IntentView[]> {
+  const q = new URLSearchParams({ limit: String(limit) });
+  if (client) q.set('client', client);
+  return json(await fetch(`${ORCHESTRATOR_API}/intents?${q}`));
 }
 
 /** Whether the orchestrator answers at all (it returns 404 for an unknown hash). */

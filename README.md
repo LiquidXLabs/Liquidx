@@ -7,6 +7,7 @@ from its own inventory on that chain within seconds and then debits the client's
 This repository is **SOW 1** (Stellar Instaward): Stellar Testnet → Solana Devnet, USDC only.
 
 - How it works and why it is safe: [docs/architecture.md](docs/architecture.md)
+- Hosting the orchestrator and web app: [docs/deploy-railway.md](docs/deploy-railway.md)
 - Deployed contract and program ids, plus evidence transactions: [deployments.md](deployments.md)
 
 | Path | What |
@@ -14,7 +15,7 @@ This repository is **SOW 1** (Stellar Instaward): Stellar Testnet → Solana Dev
 | `contracts/vault` | `LiquidityVault` Soroban contract |
 | `programs/allocation` | Anchor allocation program + LiteSVM tests |
 | `apps/orchestrator` | NestJS + Postgres orchestrator |
-| `apps/web` | React demo console (balances, deposit, send intent, live timeline) |
+| `apps/web` | React app: connect Freighter, deposit, pay out on Solana, withdraw, live flow map |
 | `packages/sdk` | Intent hashing/signing, decimals, chain clients |
 | `scripts` | Deploy scripts, `sign-intent.ts`, `demo.sh` |
 
@@ -126,13 +127,38 @@ The demo prints a numbered step with explorer links for every transaction. It sa
 
 ```bash
 ./scripts/start-orchestrator.sh          # terminal 1 (reads deployments/*.json + Stellar CLI keys)
-pnpm --filter @liquidx/web dev           # terminal 2, then open http://localhost:5173
+pnpm --filter @liquidx/web dev           # terminal 2
 ```
 
-The console shows live balances on both chains (client wallet, vault available/reserved, treasury,
-Solana inventory, provider wallet). It can deposit, and it signs intents in the browser. Each intent's
-timeline (reserve → allocate → settle) appears with explorer links. In dev mode it can load the
-`liquidx-client` testnet key from the local Stellar CLI.
+Two views share the same wallet session:
+
+- **http://localhost:5173/app**: the client dashboard a payment platform would use. One balance card,
+  payout partners on Solana with live balances, a top-up flow that shows delivery time, and activity
+  with explorer receipts.
+- **http://localhost:5173/**: under the hood. The two-chain flow map, the raw intent lifecycle and the
+  safety guarantees.
+
+On the dev server, appending `?demo` (e.g. `/app?demo`) signs in as the `liquidx-client` Stellar CLI
+identity without a browser wallet.
+
+The app shows live balances on both chains (client wallet, vault available/reserved, treasury,
+Solana inventory, recipient wallet) and covers the whole client journey:
+
+1. **Connect** [Freighter](https://www.freighter.app/) set to Testnet. A checklist walks a fresh account
+   through Friendbot, the USDC trustline and the [Circle faucet](https://faucet.circle.com/).
+2. **Deposit** USDC into the vault.
+3. **Pay cross-chain**: choose a Solana recipient (paste an address, use Phantom/Solflare, or the demo
+   provider), sign the intent in the browser and follow reserve → allocate → settle with explorer links.
+4. **Withdraw**: request, wait out the 15-minute delay (countdown shown), then withdraw.
+
+Wallets only sign prefixed messages (SEP-53), while the vault verifies a raw ed25519 signature over
+the intent hash. The app therefore derives a separate *intent key* from a one-time Freighter message
+signature (deterministic, so the same wallet always recovers the same key) and registers it with the
+vault at the first deposit, through `deposit`'s `signer_pubkey` argument. Freighter still signs every
+transaction that moves funds.
+
+Under *Developer options* the app can instead use the `liquidx-client` key from the local Stellar CLI or
+a pasted testnet secret.
 
 ### Sign an intent by hand
 

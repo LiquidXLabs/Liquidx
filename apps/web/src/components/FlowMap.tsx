@@ -27,12 +27,12 @@ export function phaseOf(intent: IntentView | undefined, depositing: boolean): Ph
 }
 
 const CAPTION: Record<Phase, string> = {
-  idle: 'Waiting for an intent. Deposit once, then send as many intents as you like.',
+  idle: 'Waiting for a payout. Deposit once, then pay out on Solana as often as you like.',
   deposit: 'Client moves USDC from its wallet into the vault on Stellar.',
   lock: 'Orchestrator asks the vault to lock amount + fee. Nothing is paid before this lands.',
-  pay: 'Lock confirmed. Liquidx inventory pays the provider on Solana.',
-  settle: 'Provider paid. The locked funds move to the Liquidx treasury on Stellar.',
-  done: 'Settled. The provider was funded on Solana while the client’s money never left Stellar.',
+  pay: 'Lock confirmed. Liquidx inventory pays the recipient on Solana.',
+  settle: 'Recipient paid. The locked funds move to the Liquidx treasury on Stellar.',
+  done: 'Settled. The recipient was funded on Solana while the client’s money never left Stellar.',
   released: 'The intent expired before payout, so the lock was released back to the client.',
   failed: 'The intent was rejected. No funds moved.',
 };
@@ -107,7 +107,7 @@ export function FlowMap({ balances, phase }: { balances: Balances; phase: Phase 
           <Amount value={usdc6(balances.inventory)} />
         </Node>
 
-        <Node className="n-provider" chain="solana" title="Provider wallet" active={live('pay')} lit={done}>
+        <Node className="n-provider" chain="solana" title="Recipient wallet" active={live('pay')} lit={done}>
           <Amount value={usdc6(balances.provider)} />
         </Node>
       </div>

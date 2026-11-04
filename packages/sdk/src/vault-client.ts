@@ -42,6 +42,22 @@ export interface SubmitResult {
   returnValue?: xdr.ScVal;
 }
 
+/**
+ * Signs whole transactions on behalf of `publicKey()`, e.g. a browser wallet. A `Keypair` can be
+ * used wherever a `Signer` is accepted.
+ */
+export interface TxSigner {
+  publicKey(): string;
+  /** Returns the signed transaction envelope as base64 XDR. */
+  signTransaction(txXdr: string, networkPassphrase: string): Promise<string>;
+}
+
+export type Signer = Keypair | TxSigner;
+
+function isTxSigner(s: Signer): s is TxSigner {
+  return typeof (s as TxSigner).signTransaction === 'function';
+}
+
 export interface VaultClientOptions {
   rpcUrl: string;
   networkPassphrase: string;
@@ -70,10 +86,16 @@ export class VaultClient {
 
   // ------------------------------------------------------------------ writes
 
-  deposit(client: Keypair, amount: bigint): Promise<SubmitResult> {
+  /**
+   * `signerPubkey` is the ed25519 key that will sign this client's intents. It defaults to the
+   * client's own key and must match the key registered at the first deposit.
+   */
+  deposit(client: Signer, amount: bigint, signerPubkey?: Uint8Array): Promise<SubmitResult> {
+    const pubkey = signerPubkey ?? (isTxSigner(client) ? undefined : client.rawPublicKey());
+    if (!pubkey) throw new Error('deposit needs signerPubkey when the client is an external signer');
     return this.invoke(client, 'deposit', [
       new Address(client.publicKey()).toScVal(),
-      xdr.ScVal.scvBytes(client.rawPublicKey()),
+      xdr.ScVal.scvBytes(Buffer.from(pubkey)),
       nativeToScVal(amount, { type: 'i128' }),
     ]);
   }
@@ -93,14 +115,14 @@ export class VaultClient {
     ]);
   }
 
-  requestWithdraw(client: Keypair, amount: bigint): Promise<SubmitResult> {
+  requestWithdraw(client: Signer, amount: bigint): Promise<SubmitResult> {
     return this.invoke(client, 'request_withdraw', [
       new Address(client.publicKey()).toScVal(),
       nativeToScVal(amount, { type: 'i128' }),
     ]);
   }
 
-  withdraw(client: Keypair): Promise<SubmitResult> {
+  withdraw(client: Signer): Promise<SubmitResult> {
     return this.invoke(client, 'withdraw', [new Address(client.publicKey()).toScVal()]);
   }
 
@@ -187,7 +209,7 @@ export class VaultClient {
   // ------------------------------------------------------------------ submission
 
   /** Simulates, signs with `signer` (also the tx source), submits and waits for the result. */
-  async invoke(signer: Keypair, method: string, args: xdr.ScVal[]): Promise<SubmitResult> {
+  async invoke(signer: Signer, method: string, args: xdr.ScVal[]): Promise<SubmitResult> {
     const account = await this.server.getAccount(signer.publicKey());
     const tx = new TransactionBuilder(account, {
       fee: this.opts.baseFee ?? '1000',
@@ -203,8 +225,12 @@ export class VaultClient {
     } catch (e) {
       throw this.toError(String((e as Error)?.message ?? e));
     }
-    prepared.sign(signer);
-    return this.submit(prepared);
+    if (!isTxSigner(signer)) {
+      prepared.sign(signer);
+      return this.submit(prepared);
+    }
+    const signedXdr = await signer.signTransaction(prepared.toXDR(), this.opts.networkPassphrase);
+    return this.submit(TransactionBuilder.fromXDR(signedXdr, this.opts.networkPassphrase));
   }
 
   /**
@@ -291,7 +317,7 @@ export class VaultClient {
 
   // ------------------------------------------------------------------ internals
 
-  private async submit(tx: ReturnType<TransactionBuilder['build']>): Promise<SubmitResult> {
+  private async submit(tx: ReturnType<typeof TransactionBuilder.fromXDR>): Promise<SubmitResult> {
     const hash = Buffer.from(tx.hash()).toString('hex');
     const sent = await this.server.sendTransaction(tx);
     if (sent.status === 'ERROR') {

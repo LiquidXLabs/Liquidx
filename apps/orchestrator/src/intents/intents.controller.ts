@@ -34,8 +34,11 @@ export class IntentsController {
   }
 
   @Get()
-  async list(@Query('limit') limit?: string) {
-    return (await this.intents.list(Number(limit ?? 20) || 20)).map(present);
+  async list(@Query('limit') limit?: string, @Query('client') client?: string) {
+    if (client !== undefined && !/^G[A-Z2-7]{55}$/.test(client)) {
+      throw new BadRequestException('client must be a Stellar G... address');
+    }
+    return (await this.intents.list(Number(limit ?? 20) || 20, client)).map(present);
   }
 
   @Get(':hash')

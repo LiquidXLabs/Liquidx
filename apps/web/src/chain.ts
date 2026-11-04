@@ -71,3 +71,20 @@ export async function loadBalances(client: string | undefined, provider: string)
     provider: providerBal,
   };
 }
+
+export interface VaultAccount {
+  available: bigint;
+  reserved: bigint;
+  /** ed25519 key registered for intents; undefined before the first deposit. */
+  signer?: Buffer;
+  pending?: { amount: bigint; unlockAt: bigint };
+}
+
+export async function loadVaultAccount(client: string): Promise<VaultAccount> {
+  const [bal, signer, pending] = await Promise.all([
+    vault.getBalance(client),
+    vault.getSigner(client),
+    vault.getPendingWithdraw(client),
+  ]);
+  return { ...bal, signer, pending };
+}

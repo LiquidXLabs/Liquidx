@@ -116,11 +116,13 @@ export class IntentsRepository {
     return rows;
   }
 
-  async listRecent(limit: number): Promise<IntentRow[]> {
-    const { rows } = await this.pool.query<IntentRow>(
-      'SELECT * FROM intents ORDER BY created_at DESC LIMIT $1',
-      [limit],
-    );
+  async listRecent(limit: number, client?: string): Promise<IntentRow[]> {
+    const { rows } = client
+      ? await this.pool.query<IntentRow>(
+          'SELECT * FROM intents WHERE client = $2 ORDER BY created_at DESC LIMIT $1',
+          [limit, client],
+        )
+      : await this.pool.query<IntentRow>('SELECT * FROM intents ORDER BY created_at DESC LIMIT $1', [limit]);
     return rows;
   }
 
