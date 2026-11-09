@@ -151,6 +151,10 @@
   align-items: stretch;
 }
 
+.ctop-grid.onboarding {
+  align-items: start;
+}
+
 .balance-card {
   position: relative;
   overflow: hidden;
@@ -792,5 +796,28 @@
   }
   .balance-card {
     padding: 22px;
+  }
+  .ctable thead,
+  .ctable td:nth-child(4) {
+    display: none;
+  }
+  .ctable,
+  .ctable tbody {
+    display: block;
+  }
+  .ctable tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ctable tr:last-child {
+    border-bottom: 0;
+  }
+  .ctable td {
+    padding: 0;
+    border: 0;
   }
 }

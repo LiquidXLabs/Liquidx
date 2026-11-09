@@ -55,8 +55,8 @@ export async function listIntents(limit = 20, client?: string): Promise<IntentVi
 /** Whether the orchestrator answers at all (it returns 404 for an unknown hash). */
 export async function orchestratorUp(): Promise<boolean> {
   try {
-    const res = await fetch(`${ORCHESTRATOR_API}/intents/${'0'.repeat(64)}`);
-    return res.status === 404;
+    const res = await fetch(`${ORCHESTRATOR_API}/health`);
+    return res.ok;
   } catch {
     return false;
   }

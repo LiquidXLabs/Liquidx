@@ -78,7 +78,7 @@ export function ClientApp() {
           <Welcome lx={lx} />
         ) : (
           <>
-            <div className="ctop-grid">
+            <div className={`ctop-grid ${setupDone ? '' : 'onboarding'}`}>
               <BalanceCard lx={lx} onDeposit={() => setModal({ kind: 'deposit' })} onWithdraw={() => setModal({ kind: 'withdraw' })} />
               {setupDone ? (
                 <StatsCard history={lx.history} />
@@ -209,7 +209,7 @@ function Welcome({ lx }: { lx: Liquidx }) {
         <ul className="perks">
           <li>
             <b>Seconds, not days</b>
-            <span>Partners receive USDC on Solana about 15 seconds after you approve.</span>
+            <span>Partners receive USDC on Solana about 30 seconds after you approve.</span>
           </li>
           <li>
             <b>One balance</b>
@@ -373,27 +373,33 @@ function ActivityTable({ history, byAddress }: { history: IntentView[]; byAddres
 
 // ------------------------------------------------------------------ modals
 
-function ModalShell(props: { title: string; onClose: () => void; children: React.ReactNode; locked?: boolean }) {
+function ModalShell(props: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !props.locked && props.onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [props]);
   return (
-    <div className="overlay" onClick={() => !props.locked && props.onClose()}>
+    <div className="overlay" onClick={props.onClose}>
       <div className="modal" role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>{props.title}</h3>
-          {!props.locked && (
-            <button className="icon-btn" onClick={props.onClose} aria-label="Close">
-              ✕
-            </button>
-          )}
+          <button className="icon-btn" onClick={props.onClose} aria-label="Close">
+            ✕
+          </button>
         </div>
         {props.children}
       </div>
     </div>
   );
+}
+
+/** Only failures before funds were locked can promise that nothing was charged. */
+function failureText(error: string | null | undefined): string {
+  if (error?.includes('InsufficientAvailable')) return 'Your available balance was too low. Your balance was not charged.';
+  if (error === 'expired before reserve') return 'This top-up expired before it started. Your balance was not charged.';
+  if (error?.startsWith('reserve rejected')) return 'The vault rejected this top-up. Your balance was not charged.';
+  return 'This top-up could not be completed. Check Activity for its status.';
 }
 
 function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; onClose: () => void }) {
@@ -406,6 +412,7 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
 
   const intent = hash && lx.active?.intent_hash === hash ? lx.active : undefined;
   const available = lx.va?.available ?? 0n;
+  const inventory = lx.balances.inventory; // 6 decimals, on Solana
   const a = parseUsdc(amount);
   const total = a !== undefined ? a + FEE : undefined;
   const problem =
@@ -413,7 +420,9 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
       ? 'Enter an amount with at most 6 decimals.'
       : total! > available
         ? `Not enough balance. Available ${usdc7(available)} USDC.`
-        : undefined;
+        : inventory !== undefined && a / 10n > inventory
+          ? `Liquidx can deliver at most ${usdc6(inventory)} USDC on Solana right now.`
+          : undefined;
 
   useEffect(() => {
     if (!hash || completedIn !== undefined) return;
@@ -483,7 +492,7 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
           </div>
           <div>
             <span>Estimated arrival</span>
-            <b className="ok-text">~15 seconds</b>
+            <b className="ok-text">~30 seconds</b>
           </div>
         </div>
 
@@ -511,7 +520,7 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
   const current = steps.findIndex((s) => !s.done);
 
   return (
-    <ModalShell title={done ? 'Top-up complete' : failed ? 'Top-up not delivered' : 'Sending…'} onClose={onClose} locked={!done && !failed}>
+    <ModalShell title={done ? 'Top-up complete' : failed ? 'Top-up not delivered' : 'Sending…'} onClose={onClose}>
       <div className={`result ${done ? 'ok' : failed ? 'bad' : ''}`}>
         <div className="result-icon">{done ? '✓' : failed ? '!' : <span className="ring" />}</div>
         <div className="result-amount">
@@ -523,7 +532,7 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
             : failed
               ? status === 'RELEASED'
                 ? 'The top-up expired and your funds were returned to your balance.'
-                : (intent?.error ?? 'Something went wrong. Your balance was not charged.')
+                : failureText(intent?.error)
               : `${elapsed.toFixed(1)}s`}
         </div>
       </div>
@@ -545,10 +554,12 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
         ))}
       </ol>
 
-      {(done || failed) && (
+      {done || failed ? (
         <button className="primary" onClick={onClose}>
           Done
         </button>
+      ) : (
+        <p className="hint center">You can close this window. The top-up continues and shows up in Activity.</p>
       )}
     </ModalShell>
   );

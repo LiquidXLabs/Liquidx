@@ -177,7 +177,7 @@ export function AccountCard(props: {
                 {props.busy === 'trustline' ? 'Signing…' : 'Add'}
               </button>
             </Check>
-            <Check done={setup.hasUsdc || setup.deposited} title="Get test USDC from Circle" locked={!setup.trustline}>
+            <Check done={setup.hasUsdc || setup.deposited} title="Get test USDC: pick Stellar Testnet, paste your address" locked={!setup.trustline}>
               <a className="btn secondary sm" href={CIRCLE_FAUCET} target="_blank" rel="noreferrer" onClick={copy}>
                 Faucet ↗
               </a>

@@ -135,7 +135,7 @@ export class IntentsRepository {
 
   async update(db: Queryable, intentHash: string, update: IntentUpdate): Promise<void> {
     const { retryInSec, ...fields } = update;
-    const sets: string[] = ['updated_at = now()'];
+    const sets: string[] = ['updated_at = clock_timestamp()'];
     const values: unknown[] = [];
     for (const [key, value] of Object.entries(fields)) {
       if (value === undefined) continue;
@@ -144,9 +144,9 @@ export class IntentsRepository {
     }
     if (retryInSec !== undefined) {
       values.push(retryInSec);
-      sets.push(`attempts = attempts + 1`, `next_attempt_at = now() + make_interval(secs => $${values.length})`);
+      sets.push(`attempts = attempts + 1`, `next_attempt_at = clock_timestamp() + make_interval(secs => $${values.length})`);
     } else if (fields.status !== undefined) {
-      sets.push('attempts = 0', 'next_attempt_at = now()');
+      sets.push('attempts = 0', 'next_attempt_at = clock_timestamp()');
     }
     values.push(intentHash);
     await db.query(`UPDATE intents SET ${sets.join(', ')} WHERE intent_hash = $${values.length}`, values);

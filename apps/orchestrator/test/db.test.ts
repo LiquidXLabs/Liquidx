@@ -70,6 +70,16 @@ describe('intents table', () => {
     }
   });
 
+  it('stamps updated_at when a step finishes, not when its transaction began', async () => {
+    const row = await repo.insert(newIntent(Keypair.random()));
+    await inTransaction(pool, async (db) => {
+      await db.query('SELECT pg_sleep(0.3)');
+      await repo.update(db, row.intent_hash, { status: 'FAILED' });
+    });
+    const after = await repo.get(row.intent_hash);
+    expect(after!.updated_at.getTime() - row.created_at.getTime()).toBeGreaterThanOrEqual(300);
+  });
+
   it('rejects the same intent twice', async () => {
     const client = Keypair.random();
     const i = newIntent(client);

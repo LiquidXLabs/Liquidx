@@ -203,7 +203,7 @@ function SendTab(props: ConsoleProps) {
         </div>
         <div>
           <span>Arrives in</span>
-          <b>~15 seconds</b>
+          <b>~30 seconds</b>
         </div>
       </div>
 

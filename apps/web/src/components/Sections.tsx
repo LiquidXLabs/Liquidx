@@ -66,7 +66,7 @@ export function Hero() {
         </a>
       </div>
       <div className="stats">
-        <Stat value="~15s" label="lock → pay → settle" />
+        <Stat value="< 1 min" label="lock → pay → settle" />
         <Stat value="1×" label="payout per intent, enforced on-chain" />
         <Stat value="0" label="client funds leaving Stellar" />
       </div>
