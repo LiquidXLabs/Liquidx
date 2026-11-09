@@ -75,17 +75,17 @@ export function useLiquidx(opts: { historyLimit?: number } = {}) {
   // ---------------------------------------------------------------- data
 
   const refresh = useCallback(async () => {
-    const [b, up, a, v] = await Promise.all([
-      loadBalances(address, validSolana(recipient) ? recipient : solana.providerWallet).catch(() => ({}) as Balances),
-      orchestratorUp(),
-      address ? accountInfo(address).catch(() => undefined) : Promise.resolve(undefined),
-      address ? loadVaultAccount(address).catch(() => undefined) : Promise.resolve(undefined),
+    // Each source updates on its own, so a slow Solana RPC never holds back the Stellar balance.
+    const upCheck = orchestratorUp();
+    await Promise.all([
+      upCheck.then(setOnline),
+      loadBalances(address, validSolana(recipient) ? recipient : solana.providerWallet)
+        .catch(() => ({}) as Balances)
+        .then(setBalances),
+      (address ? accountInfo(address).catch(() => undefined) : Promise.resolve(undefined)).then(setAcct),
+      (address ? loadVaultAccount(address).catch(() => undefined) : Promise.resolve(undefined)).then(setVa),
     ]);
-    setBalances(b);
-    setOnline(up);
-    setAcct(a);
-    setVa(v);
-    if (up) setHistory(await listIntents(limit, mineOnly ? address : undefined).catch(() => []));
+    if (await upCheck) setHistory(await listIntents(limit, mineOnly ? address : undefined).catch(() => []));
   }, [address, recipient, mineOnly, limit]);
 
   useEffect(() => {

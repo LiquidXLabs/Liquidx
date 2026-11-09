@@ -4,7 +4,7 @@ import { formatUnits } from '@sdk/decimals';
 import { solanaExplorerTx, stellarExpertTx } from '@sdk/explorer';
 import { destWalletFromBase58 } from '@sdk/solana';
 
-import type { IntentView } from '../api';
+import { TERMINAL, type IntentView } from '../api';
 import { AccountCard, ConnectCard } from '../components/Account';
 import { DepositTab, parseUsdc, WithdrawTab, type ConsoleProps } from '../components/Console';
 import { Logo } from '../components/Sections';
@@ -12,6 +12,7 @@ import { Toasts } from '../components/Toasts';
 import { short, usdc6, usdc7 } from '../format';
 import { useLiquidx, type Liquidx } from '../useLiquidx';
 import { initials, usePartnerBalances, usePartners, type Partner } from './partners';
+import { RouteMap, TransferBeam } from './RouteMap';
 import './client.css';
 
 const FEE = 100_000n; // 0.01 USDC, 7 decimals
@@ -28,6 +29,7 @@ export function ClientApp() {
   const [modal, setModal] = useState<Modal>();
   const byAddress = useMemo(() => new Map(partners.map((p) => [p.address, p])), [partners]);
   const setupDone = lx.setup.funded && lx.setup.trustline && lx.setup.deposited && !lx.setup.keyMismatch;
+  const loading = !!session && (!lx.acct || !lx.va);
 
   const consoleProps: ConsoleProps = {
     tab: 'deposit',
@@ -79,8 +81,8 @@ export function ClientApp() {
         ) : (
           <>
             <div className={`ctop-grid ${setupDone ? '' : 'onboarding'}`}>
-              <BalanceCard lx={lx} onDeposit={() => setModal({ kind: 'deposit' })} onWithdraw={() => setModal({ kind: 'withdraw' })} />
-              {setupDone ? (
+              <BalanceCard lx={lx} partners={partners} onDeposit={() => setModal({ kind: 'deposit' })} onWithdraw={() => setModal({ kind: 'withdraw' })} />
+              {setupDone || loading ? (
                 <StatsCard history={lx.history} />
               ) : (
                 <AccountCard
@@ -234,18 +236,36 @@ function Welcome({ lx }: { lx: Liquidx }) {
 
 // ------------------------------------------------------------------ balance + stats
 
-function BalanceCard({ lx, onDeposit, onWithdraw }: { lx: Liquidx; onDeposit: () => void; onWithdraw: () => void }) {
+function BalanceCard({
+  lx,
+  partners,
+  onDeposit,
+  onWithdraw,
+}: {
+  lx: Liquidx;
+  partners: Partner[];
+  onDeposit: () => void;
+  onWithdraw: () => void;
+}) {
   const available = lx.va?.available;
+  const inFlight = lx.active && !TERMINAL.includes(lx.active.status) ? lx.active.dest_wallet : undefined;
   const [whole, frac] = usdc7(available).split('.');
   return (
     <div className="balance-card">
+      <RouteMap partners={partners} activeAddress={inFlight} />
       <div className="bc-label">
         Available balance <span className="bc-chain">Stellar · USDC</span>
       </div>
       <div className="bc-amount">
         <span className="bc-cur">$</span>
-        {whole}
-        {frac !== undefined && <span className="bc-frac">.{frac}</span>}
+        {available === undefined ? (
+          <span className="bc-skel" />
+        ) : (
+          <>
+            {whole}
+            {frac !== undefined && <span className="bc-frac">.{frac}</span>}
+          </>
+        )}
       </div>
       <div className="bc-meta">
         {(lx.va?.reserved ?? 0n) > 0n && <span className="pill-warn">{usdc7(lx.va?.reserved)} USDC in transit</span>}
@@ -518,11 +538,14 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
     { label: 'Settled', done: !!intent?.settle_tx, href: intent?.settle_tx && stellarExpertTx(intent.settle_tx), chain: 'Stellar' },
   ];
   const current = steps.findIndex((s) => !s.done);
+  let beamProgress = 8;
+  if (intent?.reserve_tx) beamProgress = 40;
+  if (intent?.solana_sig) beamProgress = 100;
 
   return (
     <ModalShell title={done ? 'Top-up complete' : failed ? 'Top-up not delivered' : 'Sending…'} onClose={onClose}>
+      <TransferBeam partner={partner} progress={beamProgress} running={!done && !failed} failed={failed} />
       <div className={`result ${done ? 'ok' : failed ? 'bad' : ''}`}>
-        <div className="result-icon">{done ? '✓' : failed ? '!' : <span className="ring" />}</div>
         <div className="result-amount">
           {a !== undefined ? formatUnits(a, 7) : ''} <small>USDC</small>
         </div>

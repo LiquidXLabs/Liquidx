@@ -56,6 +56,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: process.env.ORCHESTRATOR_URL ?? 'http://localhost:3000',
+        changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api/, ''),
       },
     },

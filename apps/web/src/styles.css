@@ -1,25 +1,27 @@
 :root {
-  --bg: #07080c;
-  --bg-2: #0d0f16;
-  --card: rgba(20, 23, 33, 0.72);
-  --card-solid: #141721;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-2: rgba(255, 255, 255, 0.14);
-  --text: #eef0f6;
-  --muted: #8d94a8;
-  --faint: #5c6377;
-  --stellar: #8b7bff;
-  --stellar-soft: rgba(139, 123, 255, 0.14);
-  --solana: #14f1c0;
-  --solana-soft: rgba(20, 241, 192, 0.12);
-  --accent: #a597ff;
-  --ok: #3ddc97;
-  --ok-soft: rgba(61, 220, 151, 0.12);
+  --bg: #0a0b09;
+  --bg-2: #111310;
+  --card: rgba(22, 24, 20, 0.82);
+  --card-solid: #161814;
+  --line: rgba(235, 240, 220, 0.09);
+  --line-2: rgba(235, 240, 220, 0.17);
+  --text: #f1f3e8;
+  --muted: #92978a;
+  --faint: #62675a;
+  --stellar: #c8ff3d;
+  --stellar-soft: rgba(200, 255, 61, 0.12);
+  --solana: #5ee6ff;
+  --solana-soft: rgba(94, 230, 255, 0.12);
+  --accent: #c8ff3d;
+  --on-accent: #10130a;
+  --ok: #c8ff3d;
+  --ok-soft: rgba(200, 255, 61, 0.12);
   --warn: #ffb547;
-  --bad: #ff6b6b;
-  --bad-soft: rgba(255, 107, 107, 0.12);
-  --radius: 16px;
-  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --bad: #ff6f59;
+  --bad-soft: rgba(255, 111, 89, 0.12);
+  --radius: 12px;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  --display: 'Bricolage Grotesque', Geist, system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -35,8 +37,14 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.55 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font: 15px/1.55 Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
 }
 
 a {
@@ -61,8 +69,8 @@ h3 {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(900px 500px at 15% -10%, rgba(139, 123, 255, 0.18), transparent 60%),
-    radial-gradient(800px 500px at 95% 10%, rgba(20, 241, 192, 0.1), transparent 60%),
+    radial-gradient(900px 500px at 15% -10%, rgba(200, 255, 61, 0.18), transparent 60%),
+    radial-gradient(800px 500px at 95% 10%, rgba(94, 230, 255, 0.1), transparent 60%),
     linear-gradient(180deg, transparent, var(--bg) 70%);
   z-index: -1;
 }
@@ -83,7 +91,7 @@ h3 {
   align-items: center;
   gap: 24px;
   padding: 14px max(20px, calc((100vw - 1180px) / 2 + 20px));
-  background: rgba(7, 8, 12, 0.7);
+  background: rgba(10, 11, 9, 0.7);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
@@ -177,17 +185,11 @@ h3 {
 }
 
 .g-stellar {
-  background: linear-gradient(90deg, #b3a8ff, #8b7bff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 
 .g-solana {
-  background: linear-gradient(90deg, #9945ff, #14f1c0);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--solana);
 }
 
 .hero-sub {
@@ -241,7 +243,7 @@ button,
   font: inherit;
   font-weight: 600;
   font-size: 14px;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 10px 18px;
   border: 1px solid transparent;
   cursor: pointer;
@@ -270,9 +272,8 @@ button:not(:disabled):active,
 }
 
 .primary {
-  background: linear-gradient(135deg, #8b7bff, #6c5ce7 60%, #14b8a6);
-  color: #fff;
-  box-shadow: 0 8px 30px -10px rgba(139, 123, 255, 0.7);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 button.primary {
@@ -321,7 +322,7 @@ input {
   color: var(--text);
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--line-2);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 10px 12px;
   width: 100%;
   outline: none;
@@ -347,7 +348,7 @@ input:focus {
   gap: 8px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--line-2);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 4px 4px 4px 14px;
 }
 
@@ -422,7 +423,7 @@ input:focus {
   border: 1px solid rgba(255, 107, 107, 0.3);
   background: var(--bad-soft);
   color: #ffc9c9;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px 16px;
 }
 
@@ -499,10 +500,10 @@ input:focus {
 .map {
   background:
     linear-gradient(var(--card), var(--card)) padding-box,
-    linear-gradient(135deg, rgba(139, 123, 255, 0.35), rgba(255, 255, 255, 0.05) 40%, rgba(20, 241, 192, 0.3))
+    linear-gradient(135deg, rgba(200, 255, 61, 0.35), rgba(255, 255, 255, 0.05) 40%, rgba(94, 230, 255, 0.3))
       border-box;
   border: 1px solid transparent;
-  border-radius: 22px;
+  border-radius: 14px;
   padding: 18px;
 }
 
@@ -513,7 +514,7 @@ input:focus {
 
 .zone {
   position: absolute;
-  border-radius: 18px;
+  border-radius: 12px;
   border: 1px dashed var(--line-2);
 }
 
@@ -532,8 +533,8 @@ input:focus {
   top: 27%;
   width: 51%;
   height: 72%;
-  background: linear-gradient(180deg, rgba(139, 123, 255, 0.07), transparent);
-  border-color: rgba(139, 123, 255, 0.25);
+  background: linear-gradient(180deg, rgba(200, 255, 61, 0.07), transparent);
+  border-color: rgba(200, 255, 61, 0.25);
 }
 
 .zone-stellar span {
@@ -545,8 +546,8 @@ input:focus {
   top: 27%;
   width: 44.5%;
   height: 45%;
-  background: linear-gradient(180deg, rgba(20, 241, 192, 0.06), transparent);
-  border-color: rgba(20, 241, 192, 0.22);
+  background: linear-gradient(180deg, rgba(94, 230, 255, 0.06), transparent);
+  border-color: rgba(94, 230, 255, 0.22);
 }
 
 .zone-solana span {
@@ -631,12 +632,12 @@ input:focus {
 .node.chain-stellar.active,
 .node.chain-off.active {
   border-color: var(--stellar);
-  box-shadow: 0 0 0 4px var(--stellar-soft), 0 12px 40px -12px rgba(139, 123, 255, 0.6);
+  box-shadow: 0 0 0 4px var(--stellar-soft), 0 12px 40px -12px rgba(200, 255, 61, 0.6);
 }
 
 .node.chain-solana.active {
   border-color: var(--solana);
-  box-shadow: 0 0 0 4px var(--solana-soft), 0 12px 40px -12px rgba(20, 241, 192, 0.5);
+  box-shadow: 0 0 0 4px var(--solana-soft), 0 12px 40px -12px rgba(94, 230, 255, 0.5);
 }
 
 .node.lit {
@@ -674,7 +675,7 @@ input:focus {
 }
 
 .chain-off .chain-dot {
-  background: linear-gradient(135deg, var(--stellar), var(--solana));
+  background: var(--faint);
 }
 
 .amount {
@@ -864,7 +865,7 @@ input:focus {
   gap: 12px;
   margin-top: 18px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--line);
 }
@@ -877,13 +878,14 @@ input:focus {
   place-items: center;
   font-weight: 700;
   font-size: 13px;
-  background: linear-gradient(135deg, var(--stellar), #5b4bd6);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .summary {
   margin-top: 16px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid var(--line);
   display: grid;
@@ -1026,7 +1028,7 @@ li.now .tick {
 .ghost-steps li {
   padding: 12px 14px;
   border: 1px dashed var(--line-2);
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--faint);
   font-size: 14px;
 }
@@ -1194,7 +1196,7 @@ tbody tr:last-child td {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--card-solid);
   border: 1px solid var(--line-2);
   box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.8);
@@ -1242,8 +1244,8 @@ tbody tr:last-child td {
 .wallet-pill.cta {
   font-family: inherit;
   border: none;
-  background: linear-gradient(135deg, #8b7bff, #6c5ce7 60%, #14b8a6);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .wallet-pill .pulse {
@@ -1272,7 +1274,7 @@ tbody tr:last-child td {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--line);
 }
@@ -1384,7 +1386,7 @@ input.invalid {
   border-radius: 10px;
   font-size: 13px;
   background: var(--stellar-soft);
-  border: 1px solid rgba(139, 123, 255, 0.25);
+  border: 1px solid rgba(200, 255, 61, 0.25);
   color: #d4ceff;
 }
 
@@ -1514,7 +1516,7 @@ input.invalid {
 .pending {
   margin-top: 16px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid rgba(255, 181, 71, 0.3);
   background: rgba(255, 181, 71, 0.08);
 }

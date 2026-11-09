@@ -19,7 +19,7 @@ export const DEFAULT_PARTNERS: Partner[] = [
     name: 'Northwind Payouts',
     kind: 'Card payouts',
     address: solana.providerWallet,
-    color: '#14f1c0',
+    color: '#c8ff3d',
   },
   {
     id: 'bluebay',
@@ -31,7 +31,7 @@ export const DEFAULT_PARTNERS: Partner[] = [
 ];
 
 const KEY = 'liquidx.partners';
-const COLORS = ['#ffb547', '#ff7ab6', '#a597ff', '#3ddc97'];
+const COLORS = ['#ffb547', '#ff7ab6', '#5ee6ff', '#3ddc97'];
 
 function loadCustom(): Partner[] {
   try {

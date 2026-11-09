@@ -30,13 +30,7 @@ export function Nav({ online, wallet }: { online?: boolean; wallet?: React.React
 export function Logo() {
   return (
     <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="url(#lg)" />
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="32" y2="32">
-          <stop stopColor="#8b7bff" />
-          <stop offset="1" stopColor="#14f1c0" />
-        </linearGradient>
-      </defs>
+      <rect width="32" height="32" rx="7" fill="#c8ff3d" />
       <path d="M10 9v13h13" stroke="#0b0d12" strokeWidth="3.5" fill="none" strokeLinecap="round" />
       <circle cx="22" cy="10.5" r="3" fill="#0b0d12" />
     </svg>
