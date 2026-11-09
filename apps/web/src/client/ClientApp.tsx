@@ -497,7 +497,7 @@ function TopUpModal({ lx, partner, onClose }: { lx: Liquidx; partner: Partner; o
         </div>
 
         <button className="primary" disabled={!!problem || lx.busy === 'send'} onClick={confirm}>
-          {lx.busy === 'send' ? 'Waiting for your approval…' : `Send ${a !== undefined ? formatUnits(a, 7) : ''} USDC`}
+          {lx.busy === 'send' ? 'Submitting…' : `Send ${a !== undefined ? formatUnits(a, 7) : ''} USDC`}
         </button>
         {problem && <p className="hint center">{problem}</p>}
         <p className="hint center">You approve this top-up with your wallet. Nothing moves until you do.</p>
