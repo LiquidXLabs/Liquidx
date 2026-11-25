@@ -18,6 +18,13 @@ export SOLANA_OPERATOR_KEYPAIR="$(json devnet solana.operatorKeypairPath)"
 export SOLANA_USDC_MINT="$(json devnet solana.usdcMint)"
 export EXPIRY_MARGIN_SEC="$(json devnet solana.expiryMargin)"
 
+# Test USDC faucet for one-click onboarding, enabled when the faucet identity exists.
+FAUCET_IDENTITY="${FAUCET_IDENTITY:-liquidx-faucet}"
+if stellar keys address "$FAUCET_IDENTITY" >/dev/null 2>&1; then
+  export FAUCET_SECRET="$(stellar keys secret "$FAUCET_IDENTITY")"
+  export USDC_ISSUER="$(json testnet stellar.usdcIssuer)"
+fi
+
 pnpm --filter @liquidx/sdk build >/dev/null
 pnpm --filter @liquidx/orchestrator build >/dev/null
 cd "$ROOT/apps/orchestrator"

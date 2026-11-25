@@ -31,6 +31,16 @@ export interface AppConfig {
 
   /** Browser origins allowed to call the API (e.g. the hosted web app). Empty disables CORS. */
   corsOrigins: string[];
+
+  /** Testnet faucet for onboarding. Disabled unless `FAUCET_SECRET` is set. */
+  faucet?: {
+    secret: string;
+    usdcIssuer: string;
+    /** USDC per address, as a decimal string. */
+    amount: string;
+    dailyLimit: number;
+    horizonUrl: string;
+  };
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -70,7 +80,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
+    faucet: env.FAUCET_SECRET
+      ? {
+          secret: env.FAUCET_SECRET,
+          usdcIssuer: required(env, 'USDC_ISSUER'),
+          amount: usdcAmount(env, 'FAUCET_AMOUNT', '2'),
+          dailyLimit: int(env, 'FAUCET_DAILY_LIMIT', 50),
+          horizonUrl: env.HORIZON_URL || 'https://horizon-testnet.stellar.org',
+        }
+      : undefined,
   };
+}
+
+function usdcAmount(env: NodeJS.ProcessEnv, name: string, fallback: string): string {
+  const v = env[name] || fallback;
+  if (!/^\d+(\.\d{1,7})?$/.test(v) || Number(v) <= 0) throw new Error(`${name} must be a positive USDC amount`);
+  return v;
 }
 
 /** Reads `SOLANA_OPERATOR_KEYPAIR`: an inline JSON byte array, or a path to a file holding one. */

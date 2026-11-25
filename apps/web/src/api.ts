@@ -42,6 +42,26 @@ export async function submitIntent(signed: SignedIntent): Promise<IntentView> {
   );
 }
 
+export interface FaucetStatus {
+  enabled: boolean;
+  amount?: string;
+}
+
+export async function faucetStatus(): Promise<FaucetStatus> {
+  return json(await fetch(`${ORCHESTRATOR_API}/faucet`));
+}
+
+/** Asks the orchestrator's testnet faucet for test USDC. Each address is paid once. */
+export async function requestTestUsdc(address: string): Promise<{ hash: string; amount: string }> {
+  return json(
+    await fetch(`${ORCHESTRATOR_API}/faucet`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address }),
+    }),
+  );
+}
+
 export async function getIntent(hash: string): Promise<IntentView> {
   return json(await fetch(`${ORCHESTRATOR_API}/intents/${hash}`));
 }

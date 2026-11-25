@@ -91,10 +91,10 @@ export function ClientApp() {
                   va={lx.va}
                   setup={lx.setup}
                   busy={busy}
+                  activating={lx.activating}
+                  faucet={lx.faucet}
                   onDisconnect={actions.disconnect}
-                  onFriendbot={actions.friendbot}
-                  onTrustline={actions.trustline}
-                  onUnlock={actions.unlock}
+                  onActivate={() => void actions.activate().then((ok) => ok && setModal({ kind: 'deposit' }))}
                   onGoDeposit={() => setModal({ kind: 'deposit' })}
                 />
               )}

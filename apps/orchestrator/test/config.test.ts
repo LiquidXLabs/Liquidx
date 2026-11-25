@@ -40,4 +40,12 @@ describe('loadConfig', () => {
     expect(c.corsOrigins).toEqual(['https://a.app', 'https://b.app']);
     expect(loadConfig(base).corsOrigins).toEqual([]);
   });
+
+  it('enables the faucet only with FAUCET_SECRET, and then needs USDC_ISSUER', () => {
+    expect(loadConfig(base).faucet).toBeUndefined();
+    expect(() => loadConfig({ ...base, FAUCET_SECRET: 'S' })).toThrow(/USDC_ISSUER/);
+    const f = loadConfig({ ...base, FAUCET_SECRET: 'S', USDC_ISSUER: 'G' }).faucet;
+    expect(f).toMatchObject({ amount: '2', dailyLimit: 50 });
+    expect(() => loadConfig({ ...base, FAUCET_SECRET: 'S', USDC_ISSUER: 'G', FAUCET_AMOUNT: '0' })).toThrow();
+  });
 });

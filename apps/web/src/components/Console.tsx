@@ -298,7 +298,9 @@ export function DepositTab(props: ConsoleProps) {
       {firstDeposit && props.session && (
         <p className="note">
           Your first deposit also registers your intent key with the vault
-          {props.session.kind === 'freighter' ? ', so Freighter will ask you to sign a message first.' : '.'}
+          {props.session.kind === 'freighter' && !props.session.intentKey
+            ? ', so Freighter will ask you to sign a message first.'
+            : '.'}
         </p>
       )}
 

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
+import type { FaucetStatus } from '../api';
 import type { VaultAccount } from '../chain';
 import { short, usdc7 } from '../format';
 import type { AccountInfo, Session } from '../wallet';
 
-export type Busy = 'connect' | 'friendbot' | 'trustline' | 'unlock' | 'deposit' | 'send' | 'request' | 'withdraw';
+export type Busy = 'connect' | 'activate' | 'deposit' | 'send' | 'request' | 'withdraw';
 
 export const CIRCLE_FAUCET = 'https://faucet.circle.com/';
 
@@ -113,15 +114,19 @@ export function AccountCard(props: {
   va?: VaultAccount;
   setup: Setup;
   busy?: Busy;
+  /** Current activation step, shown on the button while it runs. */
+  activating?: string;
+  faucet?: FaucetStatus;
   onDisconnect: () => void;
-  onFriendbot: () => void;
-  onTrustline: () => void;
-  onUnlock: () => void;
+  onActivate: () => void;
   onGoDeposit: () => void;
 }) {
-  const { session, acct, va, setup } = props;
+  const { session, acct, va, setup, faucet } = props;
   const [copied, setCopied] = useState(false);
   const complete = setup.funded && setup.trustline && setup.deposited && !setup.keyMismatch;
+  const keyReady = session.kind !== 'freighter' || !!session.intentKey;
+  const hasFunds = setup.hasUsdc || setup.deposited;
+  const activated = setup.funded && setup.trustline && keyReady && (hasFunds || !faucet?.enabled);
 
   function copy() {
     void navigator.clipboard?.writeText(session.address).then(() => {
@@ -167,46 +172,47 @@ export function AccountCard(props: {
         <>
           <div className="label">Get started</div>
           <ol className="checklist">
-            <Check done={setup.funded} title="Fund the account with test XLM">
-              <button className="secondary sm" disabled={props.busy === 'friendbot'} onClick={props.onFriendbot}>
-                {props.busy === 'friendbot' ? 'Funding…' : 'Friendbot'}
-              </button>
-            </Check>
-            <Check done={setup.trustline} title="Add the USDC trustline" locked={!setup.funded}>
-              <button className="secondary sm" disabled={props.busy === 'trustline'} onClick={props.onTrustline}>
-                {props.busy === 'trustline' ? 'Signing…' : 'Add'}
-              </button>
-            </Check>
-            <Check done={setup.hasUsdc || setup.deposited} title="Get test USDC: pick Stellar Testnet, paste your address" locked={!setup.trustline}>
-              <a className="btn secondary sm" href={CIRCLE_FAUCET} target="_blank" rel="noreferrer" onClick={copy}>
-                Faucet ↗
-              </a>
-            </Check>
+            <Check done={setup.funded} title="Test XLM for network fees" />
+            <Check done={setup.trustline} title="USDC enabled on your account" />
             {session.kind === 'freighter' && (
               <Check
-                done={!!session.intentKey && !setup.keyMismatch}
-                title={setup.keyMismatch ? 'Intent key does not match this account' : 'Unlock your intent key'}
+                done={keyReady && !setup.keyMismatch}
+                title={setup.keyMismatch ? 'Your key does not match this account' : 'Your key for signing top-ups'}
                 bad={setup.keyMismatch}
-              >
-                <button className="secondary sm" disabled={props.busy === 'unlock'} onClick={props.onUnlock}>
-                  {props.busy === 'unlock' ? 'Signing…' : 'Unlock'}
-                </button>
+              />
+            )}
+            {faucet?.enabled ? (
+              <Check done={hasFunds} title={`${faucet.amount} test USDC from Liquidx`} />
+            ) : (
+              <Check done={hasFunds} title="Test USDC: pick Stellar Testnet, paste your address" locked={!setup.trustline}>
+                <a className="btn secondary sm" href={CIRCLE_FAUCET} target="_blank" rel="noreferrer" onClick={copy}>
+                  Faucet ↗
+                </a>
               </Check>
             )}
-            <Check done={setup.deposited} title="Deposit USDC into the vault" locked={!setup.hasUsdc}>
+            <Check done={setup.deposited} title="Deposit USDC into the vault" locked={!activated || !hasFunds}>
               <button className="secondary sm" onClick={props.onGoDeposit}>
                 Deposit
               </button>
             </Check>
           </ol>
+          {!activated && (
+            <>
+              <button className="primary" disabled={props.busy === 'activate'} onClick={props.onActivate}>
+                {props.busy === 'activate' ? (props.activating ?? 'Working…') : 'Activate account'}
+              </button>
+              <p className="hint center">
+                {session.kind === 'freighter'
+                  ? 'One click. Freighter asks you to approve twice: once to enable USDC, once to create your key.'
+                  : 'One click sets up everything above.'}
+              </p>
+            </>
+          )}
           {setup.keyMismatch && (
             <p className="error">
               This account was registered with another intent key (for example by a CLI script). Connect it with its
               secret key under Developer options instead.
             </p>
-          )}
-          {!setup.trustline && setup.funded && (
-            <p className="hint">The faucet link copies your address so you can paste it at Circle.</p>
           )}
         </>
       )}
@@ -229,7 +235,7 @@ function Bal({ label, value, unit, strong }: { label: string; value: string; uni
   );
 }
 
-function Check(props: { done: boolean; title: string; locked?: boolean; bad?: boolean; children: React.ReactNode }) {
+function Check(props: { done: boolean; title: string; locked?: boolean; bad?: boolean; children?: React.ReactNode }) {
   return (
     <li className={props.done ? 'done' : props.bad ? 'bad' : props.locked ? 'locked' : ''}>
       <span className="tick">{props.done ? '✓' : props.bad ? '!' : ''}</span>

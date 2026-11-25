@@ -85,10 +85,10 @@ export function App() {
                   va={lx.va}
                   setup={lx.setup}
                   busy={busy}
+                  activating={lx.activating}
+                  faucet={lx.faucet}
                   onDisconnect={actions.disconnect}
-                  onFriendbot={actions.friendbot}
-                  onTrustline={actions.trustline}
-                  onUnlock={actions.unlock}
+                  onActivate={() => void actions.activate()}
                   onGoDeposit={() => setTab('deposit')}
                 />
               ) : (

@@ -5,7 +5,17 @@ import { stellarExpertTx } from '@sdk/explorer';
 import { DEST_CHAIN_SOLANA, signIntent } from '@sdk/intent';
 import { destWalletFromBase58 } from '@sdk/solana';
 
-import { getIntent, listIntents, orchestratorUp, submitIntent, TERMINAL, type IntentView } from './api';
+import {
+  faucetStatus,
+  getIntent,
+  listIntents,
+  orchestratorUp,
+  requestTestUsdc,
+  submitIntent,
+  TERMINAL,
+  type FaucetStatus,
+  type IntentView,
+} from './api';
 import { loadBalances, loadVaultAccount, vault, type Balances, type VaultAccount } from './chain';
 import { setupOf, type Busy } from './components/Account';
 import type { SendParams } from './components/Console';
@@ -48,6 +58,16 @@ function validSolana(address: string): boolean {
  * Wallet session, live balances, orchestrator status and every client action. Shared by the
  * client dashboard (`/app`) and the under-the-hood view (`/`).
  */
+/** Friendbot returns before Horizon has indexed the new account; wait for it. */
+async function waitForAccount(address: string): Promise<AccountInfo> {
+  for (let i = 0; i < 15; i++) {
+    const info = await accountInfo(address).catch(() => undefined);
+    if (info?.exists) return info;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('The new account did not appear on testnet. Try again.');
+}
+
 export function useLiquidx(opts: { historyLimit?: number } = {}) {
   const [session, setSession] = useState<Session>();
   const [freighter, setFreighter] = useState<boolean>();
@@ -61,6 +81,9 @@ export function useLiquidx(opts: { historyLimit?: number } = {}) {
   const [active, setActive] = useState<IntentView>();
   const [busy, setBusy] = useState<Busy>();
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [faucet, setFaucet] = useState<FaucetStatus>();
+  /** What account activation is doing right now, for the button label. */
+  const [activating, setActivating] = useState<string>();
 
   const address = session?.address;
   const setup = useMemo(() => setupOf(acct, va, session), [acct, va, session]);
@@ -93,6 +116,10 @@ export function useLiquidx(opts: { historyLimit?: number } = {}) {
     const t = setInterval(() => void refresh(), 5000);
     return () => clearInterval(t);
   }, [refresh]);
+
+  useEffect(() => {
+    if (online) void faucetStatus().then(setFaucet, () => setFaucet({ enabled: false }));
+  }, [online]);
 
   useEffect(() => {
     void freighterInstalled().then(setFreighter);
@@ -190,25 +217,41 @@ export function useLiquidx(opts: { historyLimit?: number } = {}) {
       setAcct(undefined);
       setVa(undefined);
     },
-    friendbot: () =>
-      run('friendbot', async () => {
-        await fundWithFriendbot(session!.address);
-        toast('ok', 'Funded with 10,000 test XLM');
-        await refresh();
-        return true;
-      }),
-    trustline: () =>
-      run('trustline', async () => {
-        const hash = await addUsdcTrustline(session!);
-        toast('ok', 'USDC trustline added', stellarExpertTx(hash));
-        await refresh();
-        return true;
-      }),
-    unlock: () =>
-      run('unlock', async () => {
-        await withIntentKey(session!);
-        toast('ok', 'Intent key unlocked for this session');
-        return true;
+    /**
+     * One-click onboarding: test XLM, the USDC trustline, the intent key and test USDC, skipping
+     * whatever is already done. Only the trustline and the intent key need a wallet approval.
+     */
+    activate: () =>
+      run('activate', async () => {
+        try {
+          let s = session!;
+          let info = await accountInfo(s.address);
+          if (!info.exists) {
+            setActivating('Adding test XLM…');
+            await fundWithFriendbot(s.address);
+            info = await waitForAccount(s.address);
+          }
+          if (!info.hasTrustline) {
+            setActivating('Approve USDC in your wallet…');
+            await addUsdcTrustline(s);
+          }
+          if (!s.intentKey) {
+            setActivating('Sign to create your key…');
+            s = await withIntentKey(s);
+          }
+          const hasFunds = (info.usdc ?? 0n) > 0n || setup.deposited;
+          if (faucet?.enabled && !hasFunds) {
+            setActivating('Sending you test USDC…');
+            await requestTestUsdc(s.address).catch((e: Error) => {
+              if (!e.message.startsWith('409')) throw e;
+            });
+          }
+          await refresh();
+          toast('ok', 'Account activated');
+          return true;
+        } finally {
+          setActivating(undefined);
+        }
       }),
     useSolanaWallet: () =>
       run('connect', async () => {
@@ -283,6 +326,8 @@ export function useLiquidx(opts: { historyLimit?: number } = {}) {
     active,
     setActive,
     busy,
+    activating,
+    faucet,
     toasts,
     toast,
     refresh,

@@ -8,6 +8,9 @@ import { APP_CONFIG, loadConfig, loadSolanaKeypair, type AppConfig } from './con
 import { migrate, PG_POOL } from './db/db';
 import { IntentsRepository } from './db/intents.repository';
 import { ExecutorService } from './executor/executor.service';
+import { FaucetController } from './faucet/faucet.controller';
+import { FaucetService } from './faucet/faucet.service';
+import { StellarFaucet } from './faucet/stellar-faucet';
 import { IntentProcessor } from './executor/processor';
 import { HealthController } from './health.controller';
 import { IntentsController } from './intents/intents.controller';
@@ -34,7 +37,7 @@ async function waitForDatabase(pool: Pool, attempts = 30, delayMs = 2000): Promi
 }
 
 @Module({
-  controllers: [IntentsController, HealthController],
+  controllers: [IntentsController, HealthController, FaucetController],
   providers: [
     { provide: APP_CONFIG, useFactory: () => loadConfig() },
     {
@@ -106,6 +109,23 @@ async function waitForDatabase(pool: Pool, attempts = 30, delayMs = 2000): Promi
           minLeadSec: minLead,
           maxLifetimeSec: Number(vaultConfig.maxIntentLifetime),
         });
+      },
+    },
+    {
+      provide: FaucetService,
+      inject: [PG_POOL, APP_CONFIG],
+      useFactory: (pool: Pool, config: AppConfig) => {
+        const f = config.faucet;
+        if (!f) return new FaucetService(pool, undefined, 0);
+        const sender = new StellarFaucet({
+          horizonUrl: f.horizonUrl,
+          networkPassphrase: config.stellarNetworkPassphrase,
+          secret: f.secret,
+          usdcIssuer: f.usdcIssuer,
+          amount: f.amount,
+        });
+        Logger.log(`faucet enabled: ${f.amount} USDC per address from ${sender.address}`, 'Faucet');
+        return new FaucetService(pool, sender, f.dailyLimit);
       },
     },
     ExecutorService,

@@ -9,6 +9,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { inTransaction, migrate } from '../src/db/db';
 import { ClientBusyError, DuplicateIntentError, IntentsRepository, type NewIntent } from '../src/db/intents.repository';
 import { ExecutorService } from '../src/executor/executor.service';
+import {
+  AlreadyDrippedError,
+  FaucetInputError,
+  FaucetLimitError,
+  FaucetService,
+  type FaucetSender,
+} from '../src/faucet/faucet.service';
 import { IntentProcessor } from '../src/executor/processor';
 import { SweeperService } from '../src/sweeper/sweeper.service';
 import type { AppConfig } from '../src/config';
@@ -27,7 +34,7 @@ function newIntent(client: Keypair, nonce = 1n, expiryIn = 300): NewIntent {
 
 beforeAll(async () => {
   pool = new Pool({ connectionString: url });
-  await pool.query('DROP TABLE IF EXISTS intents, schema_migrations');
+  await pool.query('DROP TABLE IF EXISTS intents, faucet_drips, schema_migrations');
   await migrate(pool);
   repo = new IntentsRepository(pool);
 });
@@ -186,5 +193,52 @@ describe('executor over Postgres', () => {
     expect(row.status).toBe('RELEASED');
     expect(row.release_tx).toBe('release-1');
     expect(alloc.submits).toBe(0);
+  });
+});
+
+describe('faucet over Postgres', () => {
+  class FakeSender implements FaucetSender {
+    readonly amount = '2';
+    paid: string[] = [];
+    failWith?: Error;
+    async pay(address: string): Promise<string> {
+      if (this.failWith) throw this.failWith;
+      this.paid.push(address);
+      return `hash-${this.paid.length}`;
+    }
+  }
+
+  beforeEach(async () => {
+    await pool.query('TRUNCATE faucet_drips');
+  });
+
+  it('pays each address once', async () => {
+    const sender = new FakeSender();
+    const faucet = new FaucetService(pool, sender, 50);
+    const address = Keypair.random().publicKey();
+    await expect(faucet.drip(address)).resolves.toEqual({ hash: 'hash-1', amount: '2' });
+    await expect(faucet.drip(address)).rejects.toBeInstanceOf(AlreadyDrippedError);
+    expect(sender.paid).toEqual([address]);
+  });
+
+  it('frees the address when the payment fails, so it can retry', async () => {
+    const sender = new FakeSender();
+    const faucet = new FaucetService(pool, sender, 50);
+    const address = Keypair.random().publicKey();
+    sender.failWith = new FaucetInputError('add the USDC trustline first');
+    await expect(faucet.drip(address)).rejects.toBeInstanceOf(FaucetInputError);
+    sender.failWith = undefined;
+    await expect(faucet.drip(address)).resolves.toMatchObject({ hash: 'hash-1' });
+  });
+
+  it('rejects bad addresses and stops at the daily limit', async () => {
+    const faucet = new FaucetService(pool, new FakeSender(), 1);
+    await expect(faucet.drip('not-an-address')).rejects.toBeInstanceOf(FaucetInputError);
+    await faucet.drip(Keypair.random().publicKey());
+    await expect(faucet.drip(Keypair.random().publicKey())).rejects.toBeInstanceOf(FaucetLimitError);
+  });
+
+  it('reports disabled without a sender', () => {
+    expect(new FaucetService(pool, undefined, 50).status()).toEqual({ enabled: false });
   });
 });

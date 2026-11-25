@@ -45,6 +45,20 @@ in the dashboard. The `railway.json` files remain as a reference for services th
    | `SOLANA_OPERATOR_KEYPAIR` | `tr -d ' \n' < ~/.config/liquidx/solana-operator.json \| pbcopy` copies the keypair as one line (`[12,34,...]`) without printing it |
 
    `PORT` is injected by Railway. The optional settings at the end of the file have defaults.
+
+   **Test USDC faucet (optional, recommended).** With `FAUCET_SECRET` set, the web app's **Activate account**
+   button also sends each new account `FAUCET_AMOUNT` test USDC, so users skip Circle's faucet. Without it, the
+   app falls back to a link to Circle. Set up a dedicated faucet account once:
+
+   ```bash
+   stellar keys generate liquidx-faucet --network testnet --fund
+   stellar tx new change-trust --source-account liquidx-faucet --network testnet \
+     --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+   stellar keys address liquidx-faucet   # fund this address at https://faucet.circle.com (Stellar Testnet)
+   ```
+
+   Then set `FAUCET_SECRET` to the output of `stellar keys secret liquidx-faucet`. Each address is paid once,
+   and at most `FAUCET_DAILY_LIMIT` addresses per day. Keep the account topped up.
 3. Deploy. The log should end with `orchestrator listening on :<port>`, and `https://<orchestrator-domain>/health`
    should return `{"ok":true}`.
 
