@@ -22,7 +22,16 @@ jobs:
         with:
           workspaces: contracts/vault
       - run: cargo test
-      - run: cargo build --release --target wasm32v1-none
+      # soroban-sdk 29 only builds contracts through the Stellar CLI.
+      - name: Install Stellar CLI
+        working-directory: .
+        run: |
+          sudo apt-get install -y -qq libdbus-1-3
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v28.1.0/stellar-cli-28.1.0-x86_64-unknown-linux-gnu.tar.gz \
+            | tar xz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: stellar contract build
 
   allocation:
     name: Allocation program (Anchor + LiteSVM)
@@ -39,8 +48,9 @@ jobs:
         with:
           workspaces: programs/allocation
       - name: Install Solana CLI
+        # Pinned to the version the program is built and tested with locally.
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.0.3/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Build program (.so)
         run: cargo build-sbf --manifest-path programs/allocation/Cargo.toml

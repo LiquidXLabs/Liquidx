@@ -6,6 +6,7 @@ from its own inventory on that chain within seconds and then debits the client's
 
 This repository is **SOW 1** (Stellar Instaward): Stellar Testnet → Solana Devnet, USDC only.
 
+- **Demo video** (narrated, full loop): [watch on Google Drive](https://drive.google.com/file/d/1gi5AclaD2aVkh_cSt81nthOkcI1iPFS3/view?usp=sharing)
 - **Reviewing without code?** Start with the [reviewer guide](docs/liquidx-reviewer-guide.md)
 - How it works and why it is safe: [docs/architecture.md](docs/architecture.md)
 - Hosting the orchestrator and web app: [docs/deploy-railway.md](docs/deploy-railway.md)

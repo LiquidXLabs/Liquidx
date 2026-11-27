@@ -4,7 +4,7 @@ This guide lets you check Liquidx SOW 1 with a web browser only. You do not need
 
 Everything runs on **test networks** (Stellar Testnet and Solana Devnet). The money has no real value, and nothing you do here can cost you anything.
 
-There are two ways to review. Pick one or do both:
+**Start with the [narrated demo video](https://drive.google.com/file/d/1gi5AclaD2aVkh_cSt81nthOkcI1iPFS3/view?usp=sharing)**, which walks through the full loop. Then check it yourself in one of two ways, or both:
 
 | | What you do | Time | What you need |
 | --- | --- | --- | --- |
